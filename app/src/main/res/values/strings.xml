@@ -1,3 +1,55 @@
 <resources>
     <string name="app_name">GestureBridge</string>
+
+    <!-- Header -->
+    <string name="header_subtitle">Gesture control, simplified.</string>
+    <string name="status_disconnected">Not connected</string>
+    <string name="header_logo_desc">GestureBridge logo</string>
+    <string name="header_status_desc">Device connection status: Not connected</string>
+
+    <!-- Badges -->
+    <string name="badge_ui_preview">UI preview</string>
+    <string name="badge_planned">Planned</string>
+    <string name="badge_coming_soon">Coming soon</string>
+
+    <!-- Device Connection Card -->
+    <string name="device_section_title">Device</string>
+    <string name="device_name">GestureBridge Sensor</string>
+    <string name="device_status_disconnected">Not connected</string>
+    <string name="device_connect_placeholder_button">Connect (Coming soon)</string>
+    <string name="device_connect_placeholder_note">Placeholder only. BLE scanning and connection are not implemented yet.</string>
+    <string name="device_connect_button_desc">Connect GestureBridge Sensor. Disabled placeholder; Bluetooth Low Energy scanning and pairing are not implemented yet.</string>
+
+    <!-- Navigation Controls -->
+    <string name="nav_section_title">Navigation controls</string>
+    <string name="nav_section_subtitle">Preview layout for future global actions.</string>
+    <string name="nav_back">Back</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_recents">Recents</string>
+    <string name="nav_screenshot">Screenshot</string>
+    <string name="nav_control_state_placeholder">UI placeholder, action not implemented</string>
+    <string name="nav_back_desc">Back navigation button placeholder</string>
+    <string name="nav_home_desc">Home navigation button placeholder</string>
+    <string name="nav_recents_desc">Recents navigation button placeholder</string>
+    <string name="nav_screenshot_desc">Screenshot action button placeholder</string>
+
+    <!-- Accessibility Card -->
+    <string name="accessibility_section_title">Accessibility</string>
+    <string name="accessibility_status_disabled">Accessibility service not enabled</string>
+    <string name="accessibility_description">Required in a future milestone to dispatch system navigation actions from sensor gestures.</string>
+    <string name="accessibility_configure_button">Configure accessibility</string>
+    <string name="accessibility_placeholder_note">Placeholder only. System settings and accessibility service are not implemented yet.</string>
+    <string name="accessibility_configure_button_desc">Configure accessibility. Disabled placeholder; system settings integration and accessibility service are not implemented yet.</string>
+
+    <!-- Gesture Preview -->
+    <string name="gestures_section_title">Gesture mappings</string>
+    <string name="gestures_section_subtitle">Planned gesture mappings only. Not yet implemented.</string>
+    <string name="gesture_swipe_left">Swipe left</string>
+    <string name="gesture_swipe_right">Swipe right</string>
+    <string name="gesture_swipe_up">Swipe up</string>
+    <string name="gesture_double_tap">Double tap</string>
+    <string name="gesture_mapping_format">%1$s maps to %2$s (planned, not implemented)</string>
+
+    <!-- Footer -->
+    <string name="dashboard_footer_note">Milestone 1 · UI shell only · No hardware or service integration</string>
 </resources>
