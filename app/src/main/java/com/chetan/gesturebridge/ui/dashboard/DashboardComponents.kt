@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -46,6 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chetan.gesturebridge.R
 import com.chetan.gesturebridge.accessibility.AccessibilityServiceState
+import com.chetan.gesturebridge.navigation.NavigationAction
+import com.chetan.gesturebridge.navigation.NavigationActionResult
 import com.chetan.gesturebridge.ui.theme.AccentCyan
 import com.chetan.gesturebridge.ui.theme.AccentCyanContainer
 import com.chetan.gesturebridge.ui.theme.StatusOffline
@@ -63,6 +66,7 @@ import com.chetan.gesturebridge.ui.theme.TextSecondary
 import com.chetan.gesturebridge.ui.theme.TextTertiary
 
 internal data class NavigationControlItem(
+    val action: NavigationAction,
     @param:StringRes val labelRes: Int,
     @param:DrawableRes val iconRes: Int,
     @param:StringRes val contentDescriptionRes: Int,
@@ -251,9 +255,16 @@ internal fun DeviceConnectionCard(
 @Composable
 internal fun NavigationControlsGrid(
     controls: List<NavigationControlItem>,
+    enabled: Boolean,
+    onActionClick: (NavigationAction) -> Unit,
+    lastResult: NavigationActionResult?,
     modifier: Modifier = Modifier
 ) {
-    val placeholderState = stringResource(R.string.nav_control_state_placeholder)
+    val stateLabel = if (enabled) {
+        stringResource(R.string.nav_control_state_ready)
+    } else {
+        stringResource(R.string.nav_control_state_disabled)
+    }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -267,7 +278,9 @@ internal fun NavigationControlsGrid(
                 rowItems.forEach { item ->
                     NavigationControlTile(
                         item = item,
-                        placeholderState = placeholderState,
+                        enabled = enabled,
+                        stateLabel = stateLabel,
+                        onClick = { onActionClick(item.action) },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -276,29 +289,43 @@ internal fun NavigationControlsGrid(
                 }
             }
         }
+
+        if (lastResult != null && lastResult !is NavigationActionResult.Debounced) {
+            NavigationActionFeedbackBanner(result = lastResult)
+        }
     }
 }
 
 @Composable
 private fun NavigationControlTile(
     item: NavigationControlItem,
-    placeholderState: String,
+    enabled: Boolean,
+    stateLabel: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val description = stringResource(item.contentDescriptionRes)
 
     Surface(
+        onClick = onClick,
+        enabled = enabled,
         modifier = modifier
             .heightIn(min = 96.dp)
+            .alpha(if (enabled) 1f else 0.52f)
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 contentDescription = description
-                stateDescription = placeholderState
-                disabled()
+                stateDescription = stateLabel
+                if (!enabled) {
+                    disabled()
+                }
             },
         shape = RoundedCornerShape(16.dp),
         color = SurfaceCard,
-        border = BorderStroke(1.dp, SurfaceBorderStrong),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (enabled) item.accentColor.copy(alpha = 0.35f) else SurfaceBorderStrong
+        ),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp
     ) {
@@ -316,7 +343,7 @@ private fun NavigationControlTile(
                     .background(item.containerColor)
                     .border(
                         width = 1.dp,
-                        color = item.accentColor.copy(alpha = 0.22f),
+                        color = item.accentColor.copy(alpha = if (enabled) 0.35f else 0.18f),
                         shape = RoundedCornerShape(12.dp)
                     ),
                 contentAlignment = Alignment.Center
@@ -341,6 +368,115 @@ private fun NavigationControlTile(
         }
     }
 }
+
+@Composable
+private fun NavigationActionFeedbackBanner(
+    result: NavigationActionResult,
+    modifier: Modifier = Modifier
+) {
+    val actionLabel = stringResource(
+        when (result.action) {
+            NavigationAction.BACK -> R.string.nav_back
+            NavigationAction.HOME -> R.string.nav_home
+            NavigationAction.RECENTS -> R.string.nav_recents
+            NavigationAction.SCREENSHOT -> R.string.nav_screenshot
+        }
+    )
+
+    val (message, dotColor, containerColor, borderColor) = when (result) {
+        is NavigationActionResult.Accepted -> FeedbackVisuals(
+            message = stringResource(R.string.nav_feedback_accepted, actionLabel),
+            dotColor = StatusReady,
+            containerColor = StatusReadyContainer,
+            borderColor = StatusReady.copy(alpha = 0.25f)
+        )
+
+        is NavigationActionResult.Rejected -> FeedbackVisuals(
+            message = if (result.action == NavigationAction.SCREENSHOT) {
+                stringResource(R.string.nav_feedback_screenshot_rejected)
+            } else {
+                stringResource(R.string.nav_feedback_rejected, actionLabel)
+            },
+            dotColor = StatusWarningAmber,
+            containerColor = StatusWarningContainer,
+            borderColor = StatusWarningAmber.copy(alpha = 0.25f)
+        )
+
+        is NavigationActionResult.ServiceDisabled -> FeedbackVisuals(
+            message = stringResource(R.string.nav_feedback_service_disabled, actionLabel),
+            dotColor = StatusWarningAmber,
+            containerColor = StatusWarningContainer,
+            borderColor = StatusWarningAmber.copy(alpha = 0.25f)
+        )
+
+        is NavigationActionResult.ServiceNotConnected -> FeedbackVisuals(
+            message = stringResource(R.string.nav_feedback_service_not_connected, actionLabel),
+            dotColor = AccentCyan,
+            containerColor = AccentCyanContainer,
+            borderColor = AccentCyan.copy(alpha = 0.25f)
+        )
+
+        is NavigationActionResult.ServiceUnavailable -> FeedbackVisuals(
+            message = stringResource(R.string.nav_feedback_service_unavailable, actionLabel),
+            dotColor = StatusOffline,
+            containerColor = StatusOfflineContainer,
+            borderColor = SurfaceBorderStrong
+        )
+
+        is NavigationActionResult.ServiceDisconnected -> FeedbackVisuals(
+            message = stringResource(R.string.nav_feedback_service_disconnected, actionLabel),
+            dotColor = StatusWarningAmber,
+            containerColor = StatusWarningContainer,
+            borderColor = StatusWarningAmber.copy(alpha = 0.25f)
+        )
+
+        is NavigationActionResult.Error -> FeedbackVisuals(
+            message = stringResource(R.string.nav_feedback_error, actionLabel),
+            dotColor = StatusWarningAmber,
+            containerColor = StatusWarningContainer,
+            borderColor = StatusWarningAmber.copy(alpha = 0.25f)
+        )
+
+        is NavigationActionResult.Debounced -> return
+    }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(containerColor)
+            .border(
+                width = 1.dp,
+                color = borderColor,
+                shape = RoundedCornerShape(12.dp)
+            )
+            .semantics(mergeDescendants = true) {
+                liveRegion = LiveRegionMode.Polite
+            }
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(dotColor)
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmall,
+            color = TextPrimary
+        )
+    }
+}
+
+private data class FeedbackVisuals(
+    val message: String,
+    val dotColor: Color,
+    val containerColor: Color,
+    val borderColor: Color
+)
 
 @Composable
 internal fun AccessibilityStatusCard(

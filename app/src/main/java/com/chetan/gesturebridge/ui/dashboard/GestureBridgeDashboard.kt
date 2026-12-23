@@ -35,6 +35,9 @@ import com.chetan.gesturebridge.R
 import com.chetan.gesturebridge.accessibility.AccessibilityServiceState
 import com.chetan.gesturebridge.accessibility.AccessibilityServiceStatus
 import com.chetan.gesturebridge.accessibility.resolveAccessibilityServiceState
+import com.chetan.gesturebridge.navigation.AndroidNavigationActionController
+import com.chetan.gesturebridge.navigation.NavigationAction
+import com.chetan.gesturebridge.navigation.NavigationActionResult
 import com.chetan.gesturebridge.ui.theme.AccentBlue
 import com.chetan.gesturebridge.ui.theme.AccentBlueContainer
 import com.chetan.gesturebridge.ui.theme.AccentCyan
@@ -49,6 +52,7 @@ import com.chetan.gesturebridge.ui.theme.TextTertiary
 
 private val dashboardNavigationControls = listOf(
     NavigationControlItem(
+        action = NavigationAction.BACK,
         labelRes = R.string.nav_back,
         iconRes = R.drawable.ic_nav_back,
         contentDescriptionRes = R.string.nav_back_desc,
@@ -56,6 +60,7 @@ private val dashboardNavigationControls = listOf(
         containerColor = AccentCyanContainer
     ),
     NavigationControlItem(
+        action = NavigationAction.HOME,
         labelRes = R.string.nav_home,
         iconRes = R.drawable.ic_nav_home,
         contentDescriptionRes = R.string.nav_home_desc,
@@ -63,6 +68,7 @@ private val dashboardNavigationControls = listOf(
         containerColor = AccentBlueContainer
     ),
     NavigationControlItem(
+        action = NavigationAction.RECENTS,
         labelRes = R.string.nav_recents,
         iconRes = R.drawable.ic_nav_recents,
         contentDescriptionRes = R.string.nav_recents_desc,
@@ -70,6 +76,7 @@ private val dashboardNavigationControls = listOf(
         containerColor = AccentTealContainer
     ),
     NavigationControlItem(
+        action = NavigationAction.SCREENSHOT,
         labelRes = R.string.nav_screenshot,
         iconRes = R.drawable.ic_nav_screenshot,
         contentDescriptionRes = R.string.nav_screenshot_desc,
@@ -115,11 +122,15 @@ fun GestureBridgeDashboard(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val actionController = remember(context) {
+        AndroidNavigationActionController(context)
+    }
     val isServiceConnected by AccessibilityServiceStatus.isServiceConnected.collectAsState()
     var isEnabledInSettings by remember {
         mutableStateOf(AccessibilityServiceStatus.isServiceEnabledInSettings(context))
     }
     var settingsLaunchFailed by remember { mutableStateOf(false) }
+    var lastActionResult by remember { mutableStateOf<NavigationActionResult?>(null) }
 
     DisposableEffect(lifecycleOwner, context) {
         val observer = LifecycleEventObserver { _, event ->
@@ -142,6 +153,14 @@ fun GestureBridgeDashboard(
     GestureBridgeDashboardContent(
         accessibilityState = accessibilityState,
         settingsLaunchFailed = settingsLaunchFailed,
+        lastActionResult = lastActionResult,
+        onNavigationAction = { action ->
+            actionController.execute(action) { result ->
+                if (result !is NavigationActionResult.Debounced) {
+                    lastActionResult = result
+                }
+            }
+        },
         onConfigureAccessibility = {
             settingsLaunchFailed = !AccessibilityServiceStatus.openAccessibilitySettings(context)
         },
@@ -153,10 +172,13 @@ fun GestureBridgeDashboard(
 internal fun GestureBridgeDashboardContent(
     accessibilityState: AccessibilityServiceState,
     settingsLaunchFailed: Boolean,
+    lastActionResult: NavigationActionResult?,
+    onNavigationAction: (NavigationAction) -> Unit,
     onConfigureAccessibility: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
+    val navigationEnabled = accessibilityState == AccessibilityServiceState.CONNECTED_READY
     val accessibilityBadgeRes = when (accessibilityState) {
         AccessibilityServiceState.DISABLED -> R.string.accessibility_badge_off
         AccessibilityServiceState.ENABLED_NOT_CONNECTED -> R.string.accessibility_badge_waiting
@@ -195,10 +217,30 @@ internal fun GestureBridgeDashboardContent(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SectionHeader(
                         title = stringResource(R.string.nav_section_title),
-                        badgeText = stringResource(R.string.badge_ui_preview),
-                        subtitle = stringResource(R.string.nav_section_subtitle)
+                        badgeText = stringResource(
+                            if (navigationEnabled) R.string.accessibility_badge_ready else R.string.badge_disabled
+                        ),
+                        subtitle = stringResource(
+                            if (navigationEnabled) {
+                                R.string.nav_section_subtitle_ready
+                            } else {
+                                R.string.nav_section_subtitle_disabled
+                            }
+                        )
                     )
-                    NavigationControlsGrid(controls = dashboardNavigationControls)
+                    val visibleActionResult = if (
+                        !navigationEnabled && lastActionResult is NavigationActionResult.Accepted
+                    ) {
+                        null
+                    } else {
+                        lastActionResult
+                    }
+                    NavigationControlsGrid(
+                        controls = dashboardNavigationControls,
+                        enabled = navigationEnabled,
+                        onActionClick = onNavigationAction,
+                        lastResult = visibleActionResult
+                    )
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -249,8 +291,10 @@ internal fun GestureBridgeDashboardContent(
 private fun GestureBridgeDashboardPreview() {
     GestureBridgeTheme {
         GestureBridgeDashboardContent(
-            accessibilityState = AccessibilityServiceState.DISABLED,
+            accessibilityState = AccessibilityServiceState.CONNECTED_READY,
             settingsLaunchFailed = false,
+            lastActionResult = NavigationActionResult.Accepted(NavigationAction.BACK),
+            onNavigationAction = {},
             onConfigureAccessibility = {}
         )
     }
@@ -267,8 +311,10 @@ private fun GestureBridgeDashboardPreview() {
 private fun GestureBridgeDashboardCompactPreview() {
     GestureBridgeTheme {
         GestureBridgeDashboardContent(
-            accessibilityState = AccessibilityServiceState.ENABLED_NOT_CONNECTED,
+            accessibilityState = AccessibilityServiceState.DISABLED,
             settingsLaunchFailed = false,
+            lastActionResult = null,
+            onNavigationAction = {},
             onConfigureAccessibility = {}
         )
     }

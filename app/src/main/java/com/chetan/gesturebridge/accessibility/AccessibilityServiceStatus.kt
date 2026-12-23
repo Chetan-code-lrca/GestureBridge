@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import com.chetan.gesturebridge.navigation.ConnectedExecutorHandle
+import com.chetan.gesturebridge.navigation.GlobalActionExecutor
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -11,20 +14,83 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Leak-free state holder for [GestureBridgeAccessibilityService].
  *
- * Stores only a boolean indicating whether a live service instance is currently
- * connected. Holds no references to [GestureBridgeAccessibilityService], [Context],
- * or any UI component.
+ * Holds a [StateFlow] connection flag and a [WeakReference] to the active service's
+ * [GlobalActionExecutor] guarded by a monotonic connection token. No strong static
+ * references to [GestureBridgeAccessibilityService], [Context], or UI components are retained.
  */
 object AccessibilityServiceStatus {
+    private val lock = Any()
     private val _isServiceConnected = MutableStateFlow(false)
     val isServiceConnected: StateFlow<Boolean> = _isServiceConnected.asStateFlow()
 
-    internal fun onServiceConnected() {
-        _isServiceConnected.value = true
+    private var connectionTokenCounter: Long = 0L
+    private var activeConnectionToken: Long = 0L
+    private var executorRef: WeakReference<GlobalActionExecutor>? = null
+
+    /**
+     * Registers a connected [executor] and returns a unique connection token.
+     *
+     * Callers must retain this token and pass it to [onServiceDisconnected] so a
+     * stale service instance cannot clear a newer live connection.
+     */
+    internal fun onServiceConnected(executor: GlobalActionExecutor): Long {
+        synchronized(lock) {
+            val token = ++connectionTokenCounter
+            activeConnectionToken = token
+            executorRef = WeakReference(executor)
+            _isServiceConnected.value = true
+            return token
+        }
     }
 
-    internal fun onServiceDisconnected() {
-        _isServiceConnected.value = false
+    /**
+     * Clears the active connection only if [token] matches the current connection.
+     */
+    internal fun onServiceDisconnected(token: Long) {
+        synchronized(lock) {
+            if (token != 0L && activeConnectionToken == token) {
+                activeConnectionToken = 0L
+                executorRef = null
+                _isServiceConnected.value = false
+            }
+        }
+    }
+
+    /**
+     * Returns a [ConnectedExecutorHandle] for the currently active service,
+     * or `null` if no live executor is available.
+     *
+     * If the weak reference has been cleared by the runtime, the stale connection
+     * flag is reset safely.
+     */
+    fun currentExecutorHandle(): ConnectedExecutorHandle? {
+        synchronized(lock) {
+            if (!_isServiceConnected.value || activeConnectionToken == 0L) {
+                return null
+            }
+            val executor = executorRef?.get()
+            if (executor == null) {
+                activeConnectionToken = 0L
+                executorRef = null
+                _isServiceConnected.value = false
+                return null
+            }
+            val token = activeConnectionToken
+            return ConnectedExecutorHandle(
+                token = token,
+                executor = executor,
+                activeCheck = ::isTokenActive
+            )
+        }
+    }
+
+    private fun isTokenActive(token: Long): Boolean {
+        synchronized(lock) {
+            return _isServiceConnected.value &&
+                token != 0L &&
+                activeConnectionToken == token &&
+                executorRef?.get() != null
+        }
     }
 
     /**

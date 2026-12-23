@@ -3,40 +3,55 @@ package com.chetan.gesturebridge.accessibility
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.view.accessibility.AccessibilityEvent
+import com.chetan.gesturebridge.navigation.GlobalActionExecutor
+import com.chetan.gesturebridge.navigation.NavigationAction
 
 /**
- * Foundation AccessibilityService for GestureBridge.
+ * AccessibilityService for GestureBridge.
  *
- * Milestone 2 scope:
+ * Milestone 3 scope:
  * - Declares `canPerformGestures=true` and `canRetrieveWindowContent=false`.
- * - Tracks live service connection lifecycle via [AccessibilityServiceStatus]
- *   without storing any static reference to this service instance.
+ * - Implements [GlobalActionExecutor] and registers itself via a [java.lang.ref.WeakReference]
+ *   and monotonic connection token in [AccessibilityServiceStatus].
+ * - Clears its own connection token on unbind or destroy so stale instances cannot
+ *   execute actions or overwrite newer connections.
  *
- * Global navigation actions, gesture dispatch, and BLE integration are
- * intentionally deferred to later milestones.
+ * Gesture recognition and BLE integration are intentionally deferred to later milestones.
  */
-class GestureBridgeAccessibilityService : AccessibilityService() {
+class GestureBridgeAccessibilityService : AccessibilityService(), GlobalActionExecutor {
+
+    private var connectionToken: Long = 0L
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        AccessibilityServiceStatus.onServiceConnected()
+        connectionToken = AccessibilityServiceStatus.onServiceConnected(this)
+    }
+
+    override fun perform(action: NavigationAction): Boolean {
+        return performGlobalAction(action.globalActionId)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // Window content retrieval and event handling are intentionally disabled in Milestone 2.
+        // Window content retrieval and event handling are intentionally disabled.
     }
 
     override fun onInterrupt() {
-        // No active feedback or queued actions to interrupt in Milestone 2.
+        // No active feedback or queued actions to interrupt.
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        AccessibilityServiceStatus.onServiceDisconnected()
+        disconnect()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
-        AccessibilityServiceStatus.onServiceDisconnected()
+        disconnect()
         super.onDestroy()
+    }
+
+    private fun disconnect() {
+        val token = connectionToken
+        connectionToken = 0L
+        AccessibilityServiceStatus.onServiceDisconnected(token)
     }
 }

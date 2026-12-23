@@ -8,9 +8,9 @@
     <string name="header_status_desc">Device connection status: Not connected</string>
 
     <!-- Badges -->
-    <string name="badge_ui_preview">UI preview</string>
     <string name="badge_planned">Planned</string>
     <string name="badge_coming_soon">Coming soon</string>
+    <string name="badge_disabled">Disabled</string>
 
     <!-- Device Connection Card -->
     <string name="device_section_title">Device</string>
@@ -22,16 +22,26 @@
 
     <!-- Navigation Controls -->
     <string name="nav_section_title">Navigation controls</string>
-    <string name="nav_section_subtitle">Preview layout for future global actions.</string>
+    <string name="nav_section_subtitle_ready">Tap a control to request an Android global action.</string>
+    <string name="nav_section_subtitle_disabled">Enable and connect the accessibility service to use these controls.</string>
     <string name="nav_back">Back</string>
     <string name="nav_home">Home</string>
     <string name="nav_recents">Recents</string>
     <string name="nav_screenshot">Screenshot</string>
-    <string name="nav_control_state_placeholder">UI placeholder, action not implemented</string>
-    <string name="nav_back_desc">Back navigation button placeholder</string>
-    <string name="nav_home_desc">Home navigation button placeholder</string>
-    <string name="nav_recents_desc">Recents navigation button placeholder</string>
-    <string name="nav_screenshot_desc">Screenshot action button placeholder</string>
+    <string name="nav_control_state_ready">Ready</string>
+    <string name="nav_control_state_disabled">Disabled. Enable and connect the accessibility service first.</string>
+    <string name="nav_back_desc">Perform Back navigation action</string>
+    <string name="nav_home_desc">Perform Home navigation action</string>
+    <string name="nav_recents_desc">Open Recents screen</string>
+    <string name="nav_screenshot_desc">Take a screenshot</string>
+    <string name="nav_feedback_accepted">%1$s request accepted by Android.</string>
+    <string name="nav_feedback_rejected">Android rejected the %1$s request.</string>
+    <string name="nav_feedback_screenshot_rejected">Screenshot request was rejected or is unavailable on this device.</string>
+    <string name="nav_feedback_service_disabled">Enable GestureBridge in Accessibility Settings to use %1$s.</string>
+    <string name="nav_feedback_service_not_connected">Accessibility service is enabled but not connected yet. Cannot send %1$s.</string>
+    <string name="nav_feedback_service_unavailable">Accessibility service status is unavailable. Cannot send %1$s.</string>
+    <string name="nav_feedback_service_disconnected">Accessibility service disconnected before %1$s could be performed.</string>
+    <string name="nav_feedback_error">Unable to perform %1$s due to an unexpected error.</string>
 
     <!-- Accessibility Card & Service -->
     <string name="accessibility_section_title">Accessibility</string>
@@ -46,11 +56,11 @@
     <string name="accessibility_status_enabled_not_connected">Enabled, not connected</string>
     <string name="accessibility_description_enabled_not_connected">Enabled in Android settings, but no live service instance is connected yet. The service is not ready.</string>
     <string name="accessibility_status_connected">Accessibility service connected</string>
-    <string name="accessibility_description_connected">Service is enabled and actively connected. Navigation controls remain UI previews until Milestone 3.</string>
+    <string name="accessibility_description_connected">Service is enabled and actively connected. Navigation controls are ready to use.</string>
     <string name="accessibility_status_unavailable">Accessibility status unavailable</string>
     <string name="accessibility_description_unavailable">Unable to verify whether the service is enabled in Android settings on this device.</string>
     <string name="accessibility_configure_button">Configure accessibility</string>
-    <string name="accessibility_settings_note">Opens Android accessibility settings. Global actions are not wired yet.</string>
+    <string name="accessibility_settings_note">Opens Android accessibility settings.</string>
     <string name="accessibility_settings_unavailable_error">Unable to open Android accessibility settings on this device.</string>
     <string name="accessibility_configure_button_desc">Configure accessibility. Opens Android system accessibility settings.</string>
 
@@ -64,5 +74,5 @@
     <string name="gesture_mapping_format">%1$s maps to %2$s (planned, not implemented)</string>
 
     <!-- Footer -->
-    <string name="dashboard_footer_note">Milestone 2 · Accessibility foundation · No BLE or global actions yet</string>
+    <string name="dashboard_footer_note">Milestone 3 · Functional navigation actions · No BLE or gestures yet</string>
 </resources>
