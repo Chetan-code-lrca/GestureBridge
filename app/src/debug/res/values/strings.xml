@@ -1,0 +1,78 @@
+<resources>
+    <string name="studio_entry_title">Virtual Sensor Studio</string>
+    <string name="studio_entry_subtitle">Debug-only touch &amp; electrode simulator. Excluded from release builds.</string>
+    <string name="studio_entry_button">Open studio</string>
+    <string name="studio_badge_debug">Debug only</string>
+    <string name="studio_back_desc">Return to GestureBridge dashboard</string>
+    <string name="studio_title">Virtual Sensor Studio</string>
+    <string name="studio_subtitle">Hardware-free gesture recognition sandbox</string>
+
+    <!-- Mode card -->
+    <string name="studio_mode_title">Execution mode</string>
+    <string name="studio_mode_simulation">Simulation</string>
+    <string name="studio_mode_live">Live</string>
+    <string name="studio_mode_simulation_note">Recognizes gestures and shows mapped actions without executing Android navigation.</string>
+    <string name="studio_mode_live_note">Dispatches recognized gestures through GestureToNavigationBridge and NavigationActionDispatcher.</string>
+    <string name="studio_live_confirm_title">Enable live navigation?</string>
+    <string name="studio_live_confirm_body">Recognized gestures in the Virtual Sensor Studio will execute real Android global actions (Back, Home, Recents, Screenshot) whenever the GestureBridge AccessibilityService is connected.</string>
+    <string name="studio_live_confirm_action">Enable live mode</string>
+    <string name="studio_live_cancel_action">Stay in simulation</string>
+
+    <!-- Virtual touch surface -->
+    <string name="studio_touch_title">Virtual touch surface</string>
+    <string name="studio_touch_subtitle">Drag to swipe left, right, or up. Tap twice for Screenshot.</string>
+    <string name="studio_touch_hint">Drag or double-tap here</string>
+    <string name="studio_touch_cancel_stroke">Cancel stroke</string>
+    <string name="studio_touch_reset_position">Position: —</string>
+    <string name="studio_touch_position_format">X: %1$.2f  Y: %2$.2f</string>
+    <string name="studio_touch_contact_format">Contact: %1$s</string>
+    <string name="studio_touch_tracking_none">Idle</string>
+    <string name="studio_touch_quick_title">Synthetic sequences</string>
+    <string name="studio_preset_swipe_left">Swipe ←</string>
+    <string name="studio_preset_swipe_right">Swipe →</string>
+    <string name="studio_preset_swipe_up">Swipe ↑</string>
+    <string name="studio_preset_double_tap">2× Tap</string>
+
+    <!-- Electrode panel -->
+    <string name="studio_electrode_title">Virtual electrode panel</string>
+    <string name="studio_electrode_subtitle">Tap, double-tap, or slide across pads. Capabilities depend on layout.</string>
+    <string name="studio_electrode_horizontal_label">Horizontal axis (L → R)</string>
+    <string name="studio_electrode_vertical_label">Vertical axis (Bottom → Top)</string>
+    <string name="studio_electrode_tap_label">Tap pad</string>
+    <string name="studio_electrode_empty_note">No electrodes configured. Events will report Unsupported.</string>
+    <string name="studio_electrode_pad_format">E%1$d</string>
+    <string name="studio_electrode_supported_format">Supported: %1$s</string>
+    <string name="studio_electrode_unsupported_format">Unsupported: %1$s</string>
+    <string name="studio_none_label">None</string>
+
+    <!-- Latest result -->
+    <string name="studio_result_title">Latest result</string>
+    <string name="studio_result_empty">No evaluated gesture yet.</string>
+    <string name="studio_result_gesture_format">Gesture: %1$s</string>
+    <string name="studio_result_action_format">Mapped action: %1$s</string>
+    <string name="studio_result_timestamp_format">Timestamp: %1$d ms</string>
+    <string name="studio_result_reason_format">Reason: %1$s</string>
+    <string name="studio_result_dispatch_format">Live dispatch: %1$s</string>
+    <string name="studio_result_simulation_only">Simulation only — no Android action executed</string>
+
+    <!-- Metrics -->
+    <string name="studio_metrics_title">Simulation metrics</string>
+    <string name="studio_metrics_disclaimer">Synthetic / simulated input only. Not equivalent to physical sensor accuracy.</string>
+    <string name="studio_metric_events">Input events</string>
+    <string name="studio_metric_recognized">Recognized</string>
+    <string name="studio_metric_rejected">Rejected</string>
+    <string name="studio_metric_unsupported">Unsupported</string>
+    <string name="studio_metric_rate">Recognition rate</string>
+    <string name="studio_metric_avg_time">Avg time</string>
+    <string name="studio_metric_rate_format">%1$.1f%%</string>
+    <string name="studio_metric_micros_format">%1$.1f µs</string>
+
+    <!-- History -->
+    <string name="studio_history_title">Event history</string>
+    <string name="studio_history_empty">No events recorded yet.</string>
+    <string name="studio_history_clear">Clear / Reset</string>
+    <plurals name="studio_history_limit_note">
+        <item quantity="one">Showing %1$d entry (max %2$d, newest first).</item>
+        <item quantity="other">Showing %1$d entries (max %2$d, newest first).</item>
+    </plurals>
+</resources>

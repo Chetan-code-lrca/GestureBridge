@@ -6,7 +6,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.chetan.gesturebridge.ui.dashboard.GestureBridgeDashboard
 import com.chetan.gesturebridge.ui.theme.GestureBridgeTheme
 
 class MainActivity : ComponentActivity() {
@@ -18,7 +17,7 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             GestureBridgeTheme {
-                GestureBridgeDashboard()
+                GestureBridgeAppHost()
             }
         }
     }

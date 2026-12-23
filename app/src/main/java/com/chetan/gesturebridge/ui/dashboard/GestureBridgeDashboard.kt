@@ -118,7 +118,8 @@ private val plannedGestureMappings = listOf(
 
 @Composable
 fun GestureBridgeDashboard(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    debugSlot: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -164,6 +165,7 @@ fun GestureBridgeDashboard(
         onConfigureAccessibility = {
             settingsLaunchFailed = !AccessibilityServiceStatus.openAccessibilitySettings(context)
         },
+        debugSlot = debugSlot,
         modifier = modifier
     )
 }
@@ -175,7 +177,8 @@ internal fun GestureBridgeDashboardContent(
     lastActionResult: NavigationActionResult?,
     onNavigationAction: (NavigationAction) -> Unit,
     onConfigureAccessibility: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    debugSlot: (@Composable () -> Unit)? = null
 ) {
     val scrollState = rememberScrollState()
     val navigationEnabled = accessibilityState == AccessibilityServiceState.CONNECTED_READY
@@ -262,6 +265,10 @@ internal fun GestureBridgeDashboardContent(
                         subtitle = stringResource(R.string.gestures_section_subtitle)
                     )
                     GesturePreviewCard(mappings = plannedGestureMappings)
+                }
+
+                if (debugSlot != null) {
+                    debugSlot()
                 }
 
                 Text(
