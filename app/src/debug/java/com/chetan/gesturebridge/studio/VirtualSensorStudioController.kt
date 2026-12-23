@@ -16,6 +16,8 @@ import com.chetan.gesturebridge.gesture.PositionInputEvent
 import com.chetan.gesturebridge.gesture.toNavigationAction
 import com.chetan.gesturebridge.navigation.NavigationAction
 import com.chetan.gesturebridge.navigation.NavigationActionResult
+import com.chetan.gesturebridge.navigation.toProtocolCommand
+import com.chetan.gesturebridge.protocol.VirtualEsp32Transport
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,6 +34,7 @@ import java.util.Locale
 class VirtualSensorStudioController(
     private val config: GestureRecognitionConfig = GestureRecognitionConfig(),
     private val liveBridge: GestureToNavigationBridge? = null,
+    private val virtualTransport: VirtualEsp32Transport? = null,
     private val clockMs: () -> Long = { System.currentTimeMillis() },
     private val nanoClock: () -> Long = { System.nanoTime() },
     private val maxHistorySize: Int = DEFAULT_MAX_HISTORY_SIZE
@@ -87,6 +90,10 @@ class VirtualSensorStudioController(
                 showLiveModeConfirmation = false
             )
         }
+    }
+
+    fun setRouteViaVirtualTransport(enabled: Boolean) {
+        _state.update { it.copy(routeViaVirtualTransport = enabled) }
     }
 
     fun onSelectElectrodePreset(preset: ElectrodePreset) {
@@ -284,11 +291,21 @@ class VirtualSensorStudioController(
     }
 
     private fun dispatchIfLive(result: GestureRecognitionResult): NavigationActionResult? {
-        if (_state.value.mode != StudioMode.LIVE) return null
         if (result !is GestureRecognitionResult.Recognized) return null
-        val bridge = liveBridge ?: return NavigationActionResult.ServiceUnavailable(
-            result.gesture.toNavigationAction()
-        )
+        val action = result.gesture.toNavigationAction()
+
+        if (_state.value.routeViaVirtualTransport && virtualTransport != null) {
+            val sent = virtualTransport.sendCommand(action.toProtocolCommand())
+            if (_state.value.mode != StudioMode.LIVE) return null
+            return if (sent) {
+                NavigationActionResult.Accepted(action)
+            } else {
+                NavigationActionResult.ServiceDisconnected(action)
+            }
+        }
+
+        if (_state.value.mode != StudioMode.LIVE) return null
+        val bridge = liveBridge ?: return NavigationActionResult.ServiceUnavailable(action)
         return when (val outcome = bridge.handleRecognition(result)) {
             is GestureDispatchOutcome.Dispatched -> outcome.actionResult
             is GestureDispatchOutcome.NotDispatched -> null

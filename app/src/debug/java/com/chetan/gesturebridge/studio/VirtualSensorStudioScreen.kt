@@ -1,5 +1,7 @@
 package com.chetan.gesturebridge.studio
 
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -81,8 +83,14 @@ import com.chetan.gesturebridge.gesture.GestureRecognitionResult
 import com.chetan.gesturebridge.gesture.GestureSimulator
 import com.chetan.gesturebridge.gesture.GestureToNavigationBridge
 import com.chetan.gesturebridge.navigation.NavigationAction
+import com.chetan.gesturebridge.navigation.NavigationActionCommandAdapter
 import com.chetan.gesturebridge.navigation.NavigationActionDispatcher
 import com.chetan.gesturebridge.navigation.NavigationActionResult
+import com.chetan.gesturebridge.protocol.CommandActionHandler
+import com.chetan.gesturebridge.protocol.CommandExecutionOutcome
+import com.chetan.gesturebridge.protocol.ProtocolCodec
+import com.chetan.gesturebridge.protocol.ProtocolCommandProcessor
+import com.chetan.gesturebridge.protocol.VirtualEsp32Transport
 import com.chetan.gesturebridge.ui.theme.AccentBlue
 import com.chetan.gesturebridge.ui.theme.AccentCyan
 import com.chetan.gesturebridge.ui.theme.AccentCyanContainer
@@ -163,22 +171,53 @@ fun VirtualSensorStudioScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val appContext = context.applicationContext
 
-    val controller = remember(appContext) {
+    val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    val studioBundle = remember(appContext) {
         val dispatcher = NavigationActionDispatcher(
             serviceStateProvider = { AccessibilityServiceStatus.currentState(appContext) },
             executorHandleProvider = { AccessibilityServiceStatus.currentExecutorHandle() }
         )
         val liveBridge = GestureToNavigationBridge(navigationDispatcher = dispatcher)
-        VirtualSensorStudioController(
+        val liveAdapter = NavigationActionCommandAdapter(dispatcher)
+
+        lateinit var controllerRef: VirtualSensorStudioController
+        val processor = ProtocolCommandProcessor(
+            actionHandler = CommandActionHandler { command ->
+                if (controllerRef.state.value.mode == StudioMode.LIVE) {
+                    liveAdapter.execute(command)
+                } else {
+                    CommandExecutionOutcome.ACCEPTED
+                }
+            }
+        )
+        val transport = VirtualEsp32Transport(
+            clockMs = { SystemClock.elapsedRealtime() },
+            scheduler = { delayMs, block ->
+                if (delayMs <= 0L) block() else mainHandler.postDelayed(block, delayMs)
+            },
+            onSessionReset = { processor.resetSession() }
+        )
+        transport.setIncomingBytesListener { rawBytes ->
+            val response = processor.processBytes(rawBytes)
+            transport.sendResponse(ProtocolCodec.encode(response))
+        }
+        controllerRef = VirtualSensorStudioController(
             liveBridge = liveBridge,
+            virtualTransport = transport,
             clockMs = { SystemClock.elapsedRealtime() }
         )
+        controllerRef to transport
     }
+    val controller = studioBundle.first
+    val virtualTransport = studioBundle.second
 
     val isServiceConnected by AccessibilityServiceStatus.isServiceConnected.collectAsState()
     val state by controller.state.collectAsState()
+    val transportConnection by virtualTransport.connectionState.collectAsState()
+    val transportDelay by virtualTransport.simulatedDelayMs.collectAsState()
+    val transportLog by virtualTransport.packetLog.collectAsState()
 
-    DisposableEffect(lifecycleOwner, appContext, isServiceConnected) {
+    DisposableEffect(lifecycleOwner, appContext, isServiceConnected, mainHandler) {
         val refresh = {
             val enabled = AccessibilityServiceStatus.isServiceEnabledInSettings(appContext)
             controller.updateAccessibilityState(
@@ -192,7 +231,10 @@ fun VirtualSensorStudioScreen(
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            mainHandler.removeCallbacksAndMessages(null)
+        }
     }
 
     if (state.showLiveModeConfirmation) {
@@ -259,6 +301,29 @@ fun VirtualSensorStudioScreen(
                 )
 
                 LatestResultCard(state = state)
+
+                VirtualTransportCard(
+                    connectionState = transportConnection,
+                    routeGesturesViaTransport = state.routeViaVirtualTransport,
+                    simulatedDelayMs = transportDelay,
+                    packetLog = transportLog,
+                    onToggleConnection = {
+                        if (transportConnection == com.chetan.gesturebridge.protocol.TransportConnectionState.CONNECTED) {
+                            virtualTransport.disconnect()
+                        } else {
+                            virtualTransport.connect()
+                        }
+                    },
+                    onToggleRouteViaTransport = controller::setRouteViaVirtualTransport,
+                    onToggleDelay = {
+                        virtualTransport.setSimulatedDelayMs(if (transportDelay == 0L) 150L else 0L)
+                    },
+                    onSendCommand = virtualTransport::sendCommand,
+                    onSendHeartbeat = virtualTransport::sendHeartbeat,
+                    onSendDuplicate = virtualTransport::sendDuplicate,
+                    onSendMalformed = virtualTransport::sendMalformed,
+                    onClearLog = virtualTransport::clearLog
+                )
 
                 MetricsCard(metrics = state.metrics)
 

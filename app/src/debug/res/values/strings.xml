@@ -75,4 +75,21 @@
         <item quantity="one">Showing %1$d entry (max %2$d, newest first).</item>
         <item quantity="other">Showing %1$d entries (max %2$d, newest first).</item>
     </plurals>
+
+    <!-- Virtual ESP32 Transport Simulator -->
+    <string name="proto_card_title">Virtual ESP32 transport</string>
+    <string name="proto_card_subtitle">Protocol v1 binary encoder/decoder simulator (debug only).</string>
+    <string name="proto_state_connected">Connected</string>
+    <string name="proto_state_disconnected">Disconnected</string>
+    <string name="proto_route_gestures_label">Route recognized gestures via Virtual ESP32</string>
+    <string name="proto_action_connect">Connect</string>
+    <string name="proto_action_disconnect">Disconnect</string>
+    <string name="proto_delay_format">Delay: %1$d ms</string>
+    <string name="proto_action_heartbeat">Heartbeat</string>
+    <string name="proto_commands_label">Send valid command packets</string>
+    <string name="proto_faults_label">Fault injection</string>
+    <string name="proto_fault_duplicate">Duplicate</string>
+    <string name="proto_log_title">Packet log (TX / RX hex)</string>
+    <string name="proto_log_clear">Clear</string>
+    <string name="proto_log_empty">No packets transmitted yet.</string>
 </resources>

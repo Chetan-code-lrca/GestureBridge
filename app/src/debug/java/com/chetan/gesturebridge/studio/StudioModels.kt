@@ -107,6 +107,7 @@ data class StudioMetrics(
  */
 data class VirtualSensorStudioState(
     val mode: StudioMode = StudioMode.SIMULATION,
+    val routeViaVirtualTransport: Boolean = false,
     val accessibilityState: AccessibilityServiceState = AccessibilityServiceState.DISABLED,
     val showLiveModeConfirmation: Boolean = false,
     val lastX: Float? = null,
