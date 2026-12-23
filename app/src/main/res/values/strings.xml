@@ -33,13 +33,26 @@
     <string name="nav_recents_desc">Recents navigation button placeholder</string>
     <string name="nav_screenshot_desc">Screenshot action button placeholder</string>
 
-    <!-- Accessibility Card -->
+    <!-- Accessibility Card & Service -->
     <string name="accessibility_section_title">Accessibility</string>
+    <string name="accessibility_service_label">GestureBridge</string>
+    <string name="accessibility_service_description">Allows GestureBridge to prepare for future gesture-based navigation actions. Window content retrieval is disabled.</string>
+    <string name="accessibility_badge_off">Off</string>
+    <string name="accessibility_badge_waiting">Waiting</string>
+    <string name="accessibility_badge_ready">Ready</string>
+    <string name="accessibility_badge_unavailable">Unavailable</string>
     <string name="accessibility_status_disabled">Accessibility service not enabled</string>
-    <string name="accessibility_description">Required in a future milestone to dispatch system navigation actions from sensor gestures.</string>
+    <string name="accessibility_description_disabled">Enable GestureBridge in Android accessibility settings to prepare for future navigation actions.</string>
+    <string name="accessibility_status_enabled_not_connected">Enabled, not connected</string>
+    <string name="accessibility_description_enabled_not_connected">Enabled in Android settings, but no live service instance is connected yet. The service is not ready.</string>
+    <string name="accessibility_status_connected">Accessibility service connected</string>
+    <string name="accessibility_description_connected">Service is enabled and actively connected. Navigation controls remain UI previews until Milestone 3.</string>
+    <string name="accessibility_status_unavailable">Accessibility status unavailable</string>
+    <string name="accessibility_description_unavailable">Unable to verify whether the service is enabled in Android settings on this device.</string>
     <string name="accessibility_configure_button">Configure accessibility</string>
-    <string name="accessibility_placeholder_note">Placeholder only. System settings and accessibility service are not implemented yet.</string>
-    <string name="accessibility_configure_button_desc">Configure accessibility. Disabled placeholder; system settings integration and accessibility service are not implemented yet.</string>
+    <string name="accessibility_settings_note">Opens Android accessibility settings. Global actions are not wired yet.</string>
+    <string name="accessibility_settings_unavailable_error">Unable to open Android accessibility settings on this device.</string>
+    <string name="accessibility_configure_button_desc">Configure accessibility. Opens Android system accessibility settings.</string>
 
     <!-- Gesture Preview -->
     <string name="gestures_section_title">Gesture mappings</string>
@@ -51,5 +64,5 @@
     <string name="gesture_mapping_format">%1$s maps to %2$s (planned, not implemented)</string>
 
     <!-- Footer -->
-    <string name="dashboard_footer_note">Milestone 1 · UI shell only · No hardware or service integration</string>
+    <string name="dashboard_footer_note">Milestone 2 · Accessibility foundation · No BLE or global actions yet</string>
 </resources>

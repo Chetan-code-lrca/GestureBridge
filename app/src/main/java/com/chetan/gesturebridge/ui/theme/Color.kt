@@ -33,3 +33,6 @@ val StatusOfflineContainer = Color(0xFF212832)
 
 val StatusWarningAmber = Color(0xFFE5A93C)
 val StatusWarningContainer = Color(0xFF2B2316)
+
+val StatusReady = Color(0xFF34D399)
+val StatusReadyContainer = Color(0xFF102A22)

@@ -15,13 +15,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.chetan.gesturebridge.R
+import com.chetan.gesturebridge.accessibility.AccessibilityServiceState
+import com.chetan.gesturebridge.accessibility.AccessibilityServiceStatus
+import com.chetan.gesturebridge.accessibility.resolveAccessibilityServiceState
 import com.chetan.gesturebridge.ui.theme.AccentBlue
 import com.chetan.gesturebridge.ui.theme.AccentBlueContainer
 import com.chetan.gesturebridge.ui.theme.AccentCyan
@@ -100,7 +113,56 @@ private val plannedGestureMappings = listOf(
 fun GestureBridgeDashboard(
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val isServiceConnected by AccessibilityServiceStatus.isServiceConnected.collectAsState()
+    var isEnabledInSettings by remember {
+        mutableStateOf(AccessibilityServiceStatus.isServiceEnabledInSettings(context))
+    }
+    var settingsLaunchFailed by remember { mutableStateOf(false) }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                isEnabledInSettings = AccessibilityServiceStatus.isServiceEnabledInSettings(context)
+                settingsLaunchFailed = false
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    val accessibilityState = resolveAccessibilityServiceState(
+        isEnabledInSettings = isEnabledInSettings,
+        isServiceConnected = isServiceConnected
+    )
+
+    GestureBridgeDashboardContent(
+        accessibilityState = accessibilityState,
+        settingsLaunchFailed = settingsLaunchFailed,
+        onConfigureAccessibility = {
+            settingsLaunchFailed = !AccessibilityServiceStatus.openAccessibilitySettings(context)
+        },
+        modifier = modifier
+    )
+}
+
+@Composable
+internal fun GestureBridgeDashboardContent(
+    accessibilityState: AccessibilityServiceState,
+    settingsLaunchFailed: Boolean,
+    onConfigureAccessibility: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val scrollState = rememberScrollState()
+    val accessibilityBadgeRes = when (accessibilityState) {
+        AccessibilityServiceState.DISABLED -> R.string.accessibility_badge_off
+        AccessibilityServiceState.ENABLED_NOT_CONNECTED -> R.string.accessibility_badge_waiting
+        AccessibilityServiceState.CONNECTED_READY -> R.string.accessibility_badge_ready
+        AccessibilityServiceState.UNAVAILABLE -> R.string.accessibility_badge_unavailable
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -142,9 +204,13 @@ fun GestureBridgeDashboard(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     SectionHeader(
                         title = stringResource(R.string.accessibility_section_title),
-                        badgeText = stringResource(R.string.badge_coming_soon)
+                        badgeText = stringResource(accessibilityBadgeRes)
                     )
-                    AccessibilityStatusCard()
+                    AccessibilityStatusCard(
+                        serviceState = accessibilityState,
+                        settingsLaunchFailed = settingsLaunchFailed,
+                        onConfigureClick = onConfigureAccessibility
+                    )
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -182,7 +248,11 @@ fun GestureBridgeDashboard(
 @Composable
 private fun GestureBridgeDashboardPreview() {
     GestureBridgeTheme {
-        GestureBridgeDashboard()
+        GestureBridgeDashboardContent(
+            accessibilityState = AccessibilityServiceState.DISABLED,
+            settingsLaunchFailed = false,
+            onConfigureAccessibility = {}
+        )
     }
 }
 
@@ -196,6 +266,10 @@ private fun GestureBridgeDashboardPreview() {
 @Composable
 private fun GestureBridgeDashboardCompactPreview() {
     GestureBridgeTheme {
-        GestureBridgeDashboard()
+        GestureBridgeDashboardContent(
+            accessibilityState = AccessibilityServiceState.ENABLED_NOT_CONNECTED,
+            settingsLaunchFailed = false,
+            onConfigureAccessibility = {}
+        )
     }
 }

@@ -32,10 +32,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -43,10 +45,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chetan.gesturebridge.R
+import com.chetan.gesturebridge.accessibility.AccessibilityServiceState
 import com.chetan.gesturebridge.ui.theme.AccentCyan
 import com.chetan.gesturebridge.ui.theme.AccentCyanContainer
 import com.chetan.gesturebridge.ui.theme.StatusOffline
 import com.chetan.gesturebridge.ui.theme.StatusOfflineContainer
+import com.chetan.gesturebridge.ui.theme.StatusReady
+import com.chetan.gesturebridge.ui.theme.StatusReadyContainer
 import com.chetan.gesturebridge.ui.theme.StatusWarningAmber
 import com.chetan.gesturebridge.ui.theme.StatusWarningContainer
 import com.chetan.gesturebridge.ui.theme.SurfaceBorder
@@ -339,9 +344,46 @@ private fun NavigationControlTile(
 
 @Composable
 internal fun AccessibilityStatusCard(
+    serviceState: AccessibilityServiceState,
+    settingsLaunchFailed: Boolean,
+    onConfigureClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val configureButtonDesc = stringResource(R.string.accessibility_configure_button_desc)
+
+    val (iconTint, containerColor, borderColor, titleRes, descriptionRes) = when (serviceState) {
+        AccessibilityServiceState.DISABLED -> AccessibilityCardVisuals(
+            iconTint = StatusWarningAmber,
+            containerColor = StatusWarningContainer,
+            borderColor = StatusWarningAmber.copy(alpha = 0.25f),
+            titleRes = R.string.accessibility_status_disabled,
+            descriptionRes = R.string.accessibility_description_disabled
+        )
+
+        AccessibilityServiceState.ENABLED_NOT_CONNECTED -> AccessibilityCardVisuals(
+            iconTint = AccentCyan,
+            containerColor = AccentCyanContainer,
+            borderColor = AccentCyan.copy(alpha = 0.28f),
+            titleRes = R.string.accessibility_status_enabled_not_connected,
+            descriptionRes = R.string.accessibility_description_enabled_not_connected
+        )
+
+        AccessibilityServiceState.CONNECTED_READY -> AccessibilityCardVisuals(
+            iconTint = StatusReady,
+            containerColor = StatusReadyContainer,
+            borderColor = StatusReady.copy(alpha = 0.28f),
+            titleRes = R.string.accessibility_status_connected,
+            descriptionRes = R.string.accessibility_description_connected
+        )
+
+        AccessibilityServiceState.UNAVAILABLE -> AccessibilityCardVisuals(
+            iconTint = StatusOffline,
+            containerColor = StatusOfflineContainer,
+            borderColor = SurfaceBorderStrong,
+            titleRes = R.string.accessibility_status_unavailable,
+            descriptionRes = R.string.accessibility_description_unavailable
+        )
+    }
 
     DashboardCard(modifier = modifier) {
         Row(
@@ -351,9 +393,9 @@ internal fun AccessibilityStatusCard(
         ) {
             IconBadge(
                 iconRes = R.drawable.ic_accessibility,
-                iconTint = StatusWarningAmber,
-                containerColor = StatusWarningContainer,
-                borderColor = StatusWarningAmber.copy(alpha = 0.25f)
+                iconTint = iconTint,
+                containerColor = containerColor,
+                borderColor = borderColor
             )
 
             Column(
@@ -361,12 +403,12 @@ internal fun AccessibilityStatusCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.accessibility_status_disabled),
+                    text = stringResource(titleRes),
                     style = MaterialTheme.typography.titleMedium,
                     color = TextPrimary
                 )
                 Text(
-                    text = stringResource(R.string.accessibility_description),
+                    text = stringResource(descriptionRes),
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )
@@ -375,20 +417,58 @@ internal fun AccessibilityStatusCard(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        PlaceholderActionButton(
-            text = stringResource(R.string.accessibility_configure_button),
-            contentDescription = configureButtonDesc
-        )
+        OutlinedButton(
+            onClick = onConfigureClick,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, AccentCyan.copy(alpha = 0.45f)),
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = SurfaceCardElevated,
+                contentColor = TextPrimary
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .semantics {
+                    contentDescription = configureButtonDesc
+                }
+        ) {
+            Text(
+                text = stringResource(R.string.accessibility_configure_button),
+                style = MaterialTheme.typography.titleSmall,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Text(
-            text = stringResource(R.string.accessibility_placeholder_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = TextTertiary
-        )
+        if (settingsLaunchFailed) {
+            Text(
+                text = stringResource(R.string.accessibility_settings_unavailable_error),
+                style = MaterialTheme.typography.bodySmall,
+                color = StatusWarningAmber,
+                modifier = Modifier.semantics {
+                    liveRegion = LiveRegionMode.Polite
+                }
+            )
+        } else {
+            Text(
+                text = stringResource(R.string.accessibility_settings_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = TextTertiary
+            )
+        }
     }
 }
+
+private data class AccessibilityCardVisuals(
+    val iconTint: Color,
+    val containerColor: Color,
+    val borderColor: Color,
+    @param:StringRes val titleRes: Int,
+    @param:StringRes val descriptionRes: Int
+)
 
 @Composable
 internal fun GesturePreviewCard(
